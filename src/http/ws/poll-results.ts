@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import z from 'zod'
-import { voting } from '../../utils/voting-pub-sub'
+import { type Subscriber, voting } from '../../utils/voting-pub-sub'
 
 export const pollResults: FastifyPluginAsyncZod = async app => {
   app.get(
@@ -15,8 +15,15 @@ export const pollResults: FastifyPluginAsyncZod = async app => {
     },
     (socket, request) => {
       const { pollId } = request.params
-      voting.subscribe(pollId, message => {
+
+      const subscriber: Subscriber = message => {
         socket.send(JSON.stringify(message))
+      }
+
+      voting.subscribe(pollId, subscriber)
+
+      socket.on('close', () => {
+        voting.unsubscribe(pollId, subscriber)
       })
     }
   )

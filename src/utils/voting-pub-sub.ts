@@ -1,6 +1,6 @@
 type Message = { pollOptionId: string; votes: number }
 
-type Subscriber = (message: Message) => void
+export type Subscriber = (message: Message) => void
 
 class VotingPubSub {
   private channels: Record<string, Subscriber[]> = {}
@@ -11,6 +11,18 @@ class VotingPubSub {
     }
 
     this.channels[poolId].push(subscriber)
+  }
+
+  unsubscribe(pollId: string, subscriber: Subscriber) {
+    if (!this.channels[pollId]) return
+
+    this.channels[pollId] = this.channels[pollId].filter(
+      sub => sub !== subscriber
+    )
+
+    if (this.channels[pollId].length === 0) {
+      delete this.channels[pollId]
+    }
   }
 
   publish(polld: string, message: Message) {
